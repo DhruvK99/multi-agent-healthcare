@@ -1,0 +1,6 @@
+crewai==0.80.0
+langchain-groq==0.2.1
+fpdf
+rich
+python-dotenv
+setuptools<81

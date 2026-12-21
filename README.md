@@ -1,38 +1,77 @@
-# Intelligent Multi-Agent Healthcare Platform 🏥
+# Multi-Agent Clinical Triage Orchestrator
 
-A collaborative Multi-Agent System (MAS) built using CrewAI and Groq (Llama-3.1). The application orchestrates isolated, role-specific agents to manage healthcare workflows, while seamlessly grounding their logic with an integrated local database and a document serialization engine.
+Educational demo with simulated patient data. It is not medical advice and must not be used for real diagnosis.
 
-## 🚀 Overview
-This repository charts the architectural development from foundational single-agent prompt execution to a complex, multi-agent enterprise simulator. The production build features a clinical workspace that registers patients, queries transactional state, runs safe triage classification via an open-source LLM, and writes historical records directly back into disk storage.
+This is a CrewAI demo with four sequential agents. It takes patient details in the terminal, runs the agents, saves the visit to a local SQLite database, and writes a PDF report.
 
-## 🧠 Architecture & Features
-*   **Sequential Agent Orchestration:** Leverages CrewAI’s `Process.sequential` runner to transition system states across four dedicated sub-agents:
-    *   `Symptom Analyzer`: Evaluates patient severity against unstructured text prompts.
-    *   `Doctor Recommender`: Determines medical specializations required for allocation.
-    *   `Medical Advisor`: Supplies targeted lifestyle precautions and triage workflows.
-    *   `Report Generator`: Compiles context pieces into uniform clinical evaluations.
-*   **Relational Context Grounding:** Integrates an active SQLite3 layer to fetch historical visit data for returning patients and inject past symptoms directly into agent reasoning tokens to avoid context fragmentation.
-*   **Deterministic Report Serialization:** Binds native execution scripts to the FPDF library to automatically compile unstructured agent outputs into structural, downloadable PDF summaries.
-*   **Advanced Terminal Telemetry:** Implements structural tables, panel dividers, and colored workflow logging natively in the terminal workspace via `Rich`.
+## Overview
 
-## 🛠️ Tech Stack
-*   **Multi-Agent Framework:** CrewAI 
-*   **LLM Orchestration:** LangChain-Groq API
-*   **Foundation Model:** Llama-3.1-8b-Instant (Groq)
-*   **Data Tier:** SQLite3
-*   **Document Tier:** FPDF
-*   **Interface Layer:** Rich Console Engine
+The script asks for a patient name, age, and symptoms. It shows earlier visits for returning patients. Then a CrewAI crew runs four agents in order with a Groq gpt-oss-20b model. The results are saved to a local SQLite file and shown in a PDF report.
+
+![New patient run](docs/run-new-patient.png)
+
+![Final report in the terminal](docs/final-report.png)
+
+![Generated PDF report](docs/report-pdf.png)
+
+*All screenshots use made-up patient data.*
+
+## Architecture
+
+The crew uses `Process.sequential` with four agents:
+
+*   `Symptom Analyzer`: Looks at the symptoms and history, and gives a possible disease and severity.
+*   `Doctor Recommender`: Suggests a doctor or specialization. This result is saved to the database and shown in the report. If the result is empty, the script uses `General Physician`.
+*   `Medical Advisor`: Gives precautions and home care tips.
+*   `Report Generator`: Builds the final report text.
+
+Other parts:
+
+*   **Patient history:** SQLite3 stores visits and fetches the last five visits for a returning patient. The script adds them to the symptom analysis prompt.
+*   **PDF report:** FPDF writes the final report to `Patient_Report.pdf`. Non-Latin-1 characters are replaced or escaped so the script does not crash.
+*   **Terminal output:** Rich shows tables and panels in the terminal.
+*   **Appointment token:** The script builds the token from a SHA-256 digest of the patient name, so the same name always gets the same token.
+
+## Tech Stack
+
+*   **Multi-Agent Framework:** CrewAI
+*   **LLM Provider:** LangChain-Groq API
+*   **Model:** gpt-oss-20b (Groq)
+*   **Database:** SQLite3 (local file `hospital.db`)
+*   **PDF:** FPDF
+*   **Terminal UI:** Rich
 *   **Language:** Python 3.x
 
-## 💻 Quick Start
-1. Clone this repository and configure your `.env` workspace:
-   ```bash
-   GROQ_API_KEY="your_actual_groq_api_key_here"
+## Quick Start
 
-2. Install dependencies:
-   ```bash
-   pip install crewai==0.80.0 langchain-groq==0.2.1 fpdf rich python-dotenv
+1.  Install dependencies:
 
-3. Run the system interface script:
-   ```bash
-   python main.py
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+2.  Copy `.env.example` to `.env` and add your Groq API key:
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    Then edit `.env` and set `GROQ_API_KEY` to your key.
+
+3.  Run the script:
+
+    ```bash
+    python healthcare_triage.py
+    ```
+
+## Limitations
+
+*   The model is a small 20B model (gpt-oss-20b). Its output can be wrong or generic.
+*   There is no clinical validation.
+*   All patient data is simulated. Do not enter real patient data.
+*   The database is a local SQLite file (`hospital.db`).
+*   Input is in English only.
+*   Groq's free tier has a per-minute token limit, so long inputs can return HTTP 429; wait a minute and retry.
+*   PDF output uses a Latin-1 font, so some non-Latin symbols appear as ?.
+*   Language-model output can still contain invented details even with constrained prompts; this project is a demo and is not suitable for real clinical use.
+*   A single run uses most of Groq's free-tier per-minute token allowance, so the program waits and retries automatically.
