@@ -234,4 +234,4 @@ Created as an individual learning project during IBM's **Building Agents with Ag
 
 - [CrewAI documentation](https://docs.crewai.com/)
 - [Groq API quickstart](https://console.groq.com/docs/quickstart)
-- [Python sqlite3 documentation](https://docs.python.org/3/library/sqlite3.html)# Multi-Agent Clinical Triage Orchestrator
+- [Python sqlite3 documentation](https://docs.python.org/3/library/sqlite3.html)
